@@ -41,9 +41,9 @@ export async function createPreference(
       },
       ...(isPublic && {
         back_urls: {
-          success: `${baseUrl}/invitacion/${guestId}?pago=exito`,
-          failure: `${baseUrl}/invitacion/${guestId}?pago=error`,
-          pending: `${baseUrl}/invitacion/${guestId}?pago=pendiente`,
+          success: `${baseUrl}/invitacion/${guestId}/regalos?pago=exito`,
+          failure: `${baseUrl}/invitacion/${guestId}/regalos?pago=error`,
+          pending: `${baseUrl}/invitacion/${guestId}/regalos?pago=pendiente`,
         },
         auto_return: "approved",
       }),

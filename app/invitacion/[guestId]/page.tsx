@@ -1,6 +1,6 @@
+import Link from "next/link"
 import { InvitationCard } from "@/components/InvitationCard"
 import { MenuSelector } from "@/components/MenuSelector"
-import { GiftSection } from "@/components/GiftSection"
 import ConfirmClient from "./ConfirmClient"
 import NavBar from "./NavBar"
 import { RevealObserver } from "@/components/RevealObserver"
@@ -127,8 +127,17 @@ export default async function InvitacionPage({ params }: { params: Promise<{ gue
           </section>
         )}
 
-        <section id="regalos" className="section-reveal scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-28">
-          <GiftSection guestId={guestId} currentGift={guest.gift} montosRegalo={wedding?.montosRegalo ?? []} />
+        <section id="regalos" className="section-reveal scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-28 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/gift-icon.svg" alt="" className="mx-auto mb-4 h-28 w-auto opacity-70" />
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--sage-dark)]">Regalos</p>
+          <h2 className="font-display text-3xl text-[var(--foreground)] mb-8">Lista de regalos</h2>
+          <Link
+            href={`/invitacion/${guestId}/regalos`}
+            className="inline-block rounded-full border border-[var(--sage-dark)] px-8 py-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--sage-dark)] transition-colors hover:bg-[var(--sage-dark)] hover:text-white"
+          >
+            Ver regalos
+          </Link>
         </section>
 
         {/* eslint-disable-next-line @next/next/no-img-element */}

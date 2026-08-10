@@ -9,22 +9,30 @@ const LINKS = [
   { href: "#regalos",  label: "Regalos" },
 ]
 
-export default function NavBar() {
+interface NavBarProps {
+  basePath?: string
+}
+
+export default function NavBar({ basePath }: NavBarProps = {}) {
   const [isOpen, setIsOpen] = useState(false)
 
   function close() { setIsOpen(false) }
 
+  function resolveHref(href: string) {
+    return basePath ? `${basePath}${href}` : href
+  }
+
   return (
     <nav className="sticky top-0 z-10 bg-[var(--background)] border-b border-[var(--line)]">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--ink-muted)] sm:px-8">
-        <a href="#inicio" onClick={close} className="font-display text-lg normal-case tracking-normal text-[var(--foreground)]">
+        <a href={resolveHref("#inicio")} onClick={close} className="font-display text-lg normal-case tracking-normal text-[var(--foreground)]">
           N &amp; R
         </a>
 
         {/* Desktop links */}
         <div className="hidden gap-6 sm:flex">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="transition-colors hover:text-[var(--sage-dark)]">
+            <a key={l.href} href={resolveHref(l.href)} className="transition-colors hover:text-[var(--sage-dark)]">
               {l.label}
             </a>
           ))}
@@ -57,7 +65,7 @@ export default function NavBar() {
           {LINKS.map((l) => (
             <a
               key={l.href}
-              href={l.href}
+              href={resolveHref(l.href)}
               onClick={close}
               className="block px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--ink-muted)] transition-colors hover:text-[var(--sage-dark)]"
             >
