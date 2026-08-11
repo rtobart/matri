@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import GiftOptionsTab from "@/app/admin/GiftOptionsTab"
 import type { GiftOption } from "@/types/guest"
-import { PointerSensor } from "@dnd-kit/core"
+import { PointerSensor, TouchSensor } from "@dnd-kit/core"
 
 // Mock fetch
 const mockFetch = vi.fn()
@@ -183,6 +183,15 @@ describe("GiftOptionsTab", () => {
     const reordered = arrayMove(opts, 0, 1)
     expect(reordered[0].label).toBe("Grande")
     expect(reordered[1].label).toBe("Pequeño")
+  })
+
+  it("TouchSensor is registered so drag works on mobile touch devices", async () => {
+    capturedSensorCalls.length = 0
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const touchSensorCall = capturedSensorCalls.find((c) => c.sensor === TouchSensor)
+    expect(touchSensorCall).toBeDefined()
   })
 
   it("PointerSensor is configured with an activationConstraint to prevent premature drag on touch scroll", async () => {
