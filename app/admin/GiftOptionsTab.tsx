@@ -51,7 +51,7 @@ function SortableRow({
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      style={{ ...style, touchAction: "none" }}
       data-testid="gift-option-row"
       data-id={opt._id}
       className="bg-white border border-gray-100 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3"
@@ -61,6 +61,7 @@ function SortableRow({
         {...attributes}
         {...listeners}
         aria-label="Arrastrar para reordenar"
+        style={{ touchAction: "none" }}
         className="cursor-grab text-gray-400 hover:text-gray-600 px-1 py-1.5 select-none shrink-0"
       >
         ⠿

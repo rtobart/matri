@@ -194,6 +194,26 @@ describe("GiftOptionsTab", () => {
     expect(touchSensorCall).toBeDefined()
   })
 
+  it("drag handle has touch-action none style to prevent scroll interference on mobile", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const handles = screen.getAllByRole("button", { name: /arrastrar/i })
+    handles.forEach((handle) => {
+      expect(handle).toHaveStyle({ touchAction: "none" })
+    })
+  })
+
+  it("sortable row has touch-action none style to prevent scroll interference on mobile", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const rows = screen.getAllByTestId("gift-option-row")
+    rows.forEach((row) => {
+      expect(row).toHaveStyle({ touchAction: "none" })
+    })
+  })
+
   it("PointerSensor is configured with an activationConstraint to prevent premature drag on touch scroll", async () => {
     capturedSensorCalls.length = 0
     render(<GiftOptionsTab />)
