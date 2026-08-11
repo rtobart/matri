@@ -7,10 +7,24 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import GiftOptionsTab from "@/app/admin/GiftOptionsTab"
 import type { GiftOption } from "@/types/guest"
+import { PointerSensor } from "@dnd-kit/core"
 
 // Mock fetch
 const mockFetch = vi.fn()
 global.fetch = mockFetch
+
+// Capture useSensor calls to verify sensor configuration
+const capturedSensorCalls: Array<{ sensor: unknown; options: unknown }> = []
+vi.mock("@dnd-kit/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@dnd-kit/core")>()
+  return {
+    ...actual,
+    useSensor: vi.fn((sensor: unknown, options?: unknown) => {
+      capturedSensorCalls.push({ sensor, options })
+      return actual.useSensor(sensor as Parameters<typeof actual.useSensor>[0], options as Parameters<typeof actual.useSensor>[1])
+    }),
+  }
+})
 
 const initialOptions: GiftOption[] = [
   { amount: 10000, label: "Pequeño" },
@@ -159,5 +173,23 @@ describe("GiftOptionsTab", () => {
     const reordered = arrayMove(opts, 0, 1)
     expect(reordered[0].label).toBe("Grande")
     expect(reordered[1].label).toBe("Pequeño")
+  })
+
+  it("PointerSensor is configured with an activationConstraint to prevent premature drag on touch scroll", async () => {
+    capturedSensorCalls.length = 0
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    // Find the useSensor call for PointerSensor
+    const pointerSensorCall = capturedSensorCalls.find((c) => c.sensor === PointerSensor)
+    expect(pointerSensorCall).toBeDefined()
+    const options = pointerSensorCall?.options as { activationConstraint?: unknown } | undefined
+    expect(options?.activationConstraint).toBeDefined()
+
+    const constraint = options?.activationConstraint as Record<string, unknown>
+    // Must have either a distance or delay constraint (or both) so touch scroll works
+    const hasDistance = typeof constraint.distance === "number" && constraint.distance > 0
+    const hasDelay = typeof constraint.delay === "number" && constraint.delay > 0
+    expect(hasDistance || hasDelay).toBe(true)
   })
 })
