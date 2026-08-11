@@ -8,7 +8,8 @@ function getClient() {
 
 export async function createPreference(
   guestId: string,
-  amount: number
+  amount: number,
+  label?: string
 ) {
   const client = getClient()
   const preference = new Preference(client)
@@ -24,7 +25,7 @@ export async function createPreference(
       items: [
         {
           id: "regalo",
-          title: "Regalo de matrimonio",
+          title: label ?? "Regalo de matrimonio",
           description: "Aporte para los novios",
           quantity: 1,
           unit_price: amount,
@@ -32,6 +33,7 @@ export async function createPreference(
         },
       ],
       external_reference: guestId,
+      ...(label !== undefined && { metadata: { gift_label: label } }),
       ...(isSandbox && { binary_mode: true }),
       payment_methods: {
         excluded_payment_methods: [],

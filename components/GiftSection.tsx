@@ -7,7 +7,7 @@ interface Props {
   guestId: string
   currentGift: number | null
   montosRegalo: GiftOption[]
-  soldCounts?: Record<number, number>
+  soldCounts?: Record<string, number>
 }
 
 const DEFAULT_OPTIONS: GiftOption[] = [
@@ -16,9 +16,10 @@ const DEFAULT_OPTIONS: GiftOption[] = [
   { amount: 100000, label: "Una aventura juntos" },
 ]
 
-function isSoldOut(option: GiftOption, soldCounts: Record<number, number>): boolean {
+function isSoldOut(option: GiftOption, soldCounts: Record<string, number>): boolean {
   if (option.stock === undefined || option.stock <= 0) return false
-  const sold = soldCounts[option.amount] ?? 0
+  const key = option.label || String(option.amount)
+  const sold = soldCounts[key] ?? 0
   return sold >= option.stock
 }
 
@@ -55,7 +56,11 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
       const res = await fetch("/api/gift", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guestId, amount: finalAmount }),
+        body: JSON.stringify({
+          guestId,
+          amount: finalAmount,
+          ...(selectedOption ? { label: selectedOption.label } : {}),
+        }),
       })
       const data = await res.json()
       if (data.initPoint) window.location.href = data.initPoint
@@ -120,7 +125,7 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
               </span>
               {preset.stock !== undefined && !soldOut && (
                 <span className="mt-1 text-xs text-[var(--ink-muted)]">
-                  Quedan {preset.stock - (soldCounts[preset.amount] ?? 0)} disponibles
+                  Quedan {preset.stock - (soldCounts[preset.label || String(preset.amount)] ?? 0)} disponibles
                 </span>
               )}
               {soldOut && (

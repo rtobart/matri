@@ -41,9 +41,10 @@ export async function POST(request: NextRequest) {
     if (payment.status === "approved") {
       const guestId = payment.external_reference
       const amount = payment.transaction_amount
+      const label = payment.metadata?.gift_label as string | undefined
 
       if (guestId && amount) {
-        await updateGuestGift(guestId, amount)
+        await updateGuestGift(guestId, amount, label)
       }
     }
 

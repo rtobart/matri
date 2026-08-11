@@ -1,0 +1,163 @@
+/**
+ * Tests for GiftOptionsTab admin component.
+ * CRUD UI for managing gift preset amounts.
+ */
+
+import { describe, it, expect, vi, beforeEach } from "vitest"
+import { render, screen, fireEvent, waitFor } from "@testing-library/react"
+import GiftOptionsTab from "@/app/admin/GiftOptionsTab"
+import type { GiftOption } from "@/types/guest"
+
+// Mock fetch
+const mockFetch = vi.fn()
+global.fetch = mockFetch
+
+const initialOptions: GiftOption[] = [
+  { amount: 10000, label: "Pequeño" },
+  { amount: 50000, label: "Grande" },
+]
+
+function setupFetchOk(options = initialOptions) {
+  mockFetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({ options }),
+  })
+}
+
+describe("GiftOptionsTab", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setupFetchOk()
+  })
+
+  it("loads and displays existing gift options on mount", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("Pequeño")).toBeInTheDocument()
+      expect(screen.getByDisplayValue("Grande")).toBeInTheDocument()
+    })
+  })
+
+  it("shows amount inputs for each option", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("10000")).toBeInTheDocument()
+      expect(screen.getByDisplayValue("50000")).toBeInTheDocument()
+    })
+  })
+
+  it("allows adding a new gift option", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    fireEvent.click(screen.getByRole("button", { name: /agregar/i }))
+
+    // A new empty row should appear (with empty label input)
+    const labelInputs = screen.getAllByPlaceholderText(/etiqueta/i)
+    expect(labelInputs.length).toBe(3) // 2 existing + 1 new
+  })
+
+  it("allows removing a gift option", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const removeButtons = screen.getAllByRole("button", { name: /eliminar/i })
+    fireEvent.click(removeButtons[0])
+
+    await waitFor(() => {
+      expect(screen.queryByDisplayValue("Pequeño")).not.toBeInTheDocument()
+    })
+  })
+
+  it("saves options when save button is clicked", async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ options: initialOptions }) }) // GET
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) }) // PUT
+
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    fireEvent.click(screen.getByRole("button", { name: /guardar/i }))
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/admin/gift-options",
+        expect.objectContaining({ method: "PUT" })
+      )
+    })
+  })
+
+  it("shows success feedback after saving", async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ options: initialOptions }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) })
+
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    fireEvent.click(screen.getByRole("button", { name: /guardar/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/guardado/i)).toBeInTheDocument()
+    })
+  })
+
+  it("renders a drag handle for each option row", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const handles = screen.getAllByRole("button", { name: /arrastrar/i })
+    expect(handles.length).toBe(2)
+  })
+
+  it("drag handle is positioned to the left of the row", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const rows = screen.getAllByTestId("gift-option-row")
+    expect(rows.length).toBe(2)
+    // The drag handle should be the first child in each row
+    const handle = rows[0].firstElementChild
+    expect(handle).toHaveAttribute("aria-label", expect.stringMatching(/arrastrar/i))
+  })
+
+  it("drag handle has role button and is NOT a native draggable element (dnd-kit manages drag)", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const rows = screen.getAllByTestId("gift-option-row")
+    const handles = screen.getAllByRole("button", { name: /arrastrar/i })
+
+    // The row itself should NOT be draggable
+    expect(rows[0]).not.toHaveAttribute("draggable", "true")
+    // dnd-kit manages drag via pointer events; the handle button should NOT have draggable="true"
+    expect(handles[0]).not.toHaveAttribute("draggable", "true")
+  })
+
+  it("each gift option row has a stable data-id attribute", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const rows = screen.getAllByTestId("gift-option-row")
+    // Each row must have a stable data-id (not just index-based)
+    rows.forEach((row) => {
+      expect(row).toHaveAttribute("data-id")
+      const dataId = row.getAttribute("data-id")
+      expect(dataId).toBeTruthy()
+      // data-id must not be purely a number (index)
+      expect(isNaN(Number(dataId))).toBe(true)
+    })
+  })
+
+  it("reorder helper correctly swaps two options", () => {
+    const opts = [
+      { amount: 10000, label: "Pequeño", _id: "a" },
+      { amount: 50000, label: "Grande", _id: "b" },
+    ]
+    // arrayMove(arr, 0, 1) swaps first and second
+    const { arrayMove } = require("@dnd-kit/sortable")
+    const reordered = arrayMove(opts, 0, 1)
+    expect(reordered[0].label).toBe("Grande")
+    expect(reordered[1].label).toBe("Pequeño")
+  })
+})

@@ -1,8 +1,10 @@
 import { Client } from "@notionhq/client"
+import { serializeGiftOptions } from "@/lib/gift-options"
 import type {
   PageObjectResponse,
 } from "@notionhq/client/build/src/api-endpoints/common"
 import type { GuestData, WeddingData, GiftOption } from "@/types/guest"
+export type { GiftOption }
 
 const notion = new Client({ auth: process.env.NOTION_TOKEN })
 const WEDDING_PAGE = process.env.NOTION_WEDDING_PAGE_ID!
@@ -101,37 +103,16 @@ export async function getGuest(id: string): Promise<GuestData | null> {
         .filter(Boolean),
       dietaryRestrictions: extractMultiSelect(props["Restricciones alimentarias"]),
       gift: extractNumber(props["Regalo"]),
+      giftLabel: extractRichText(props["Regalo Label"]) || null,
+      responsable: (props["Responsable"] as any)?.people?.[0]?.name ?? null,
     }
   } catch {
     return null
   }
 }
 
-// Cualquier comilla recta o tipográfica: " " " '
-const QUOTE = /["\u201C\u201D\u2018\u2019]/
-
-function parseGiftOptions(text: string): GiftOption[] {
-  const options: GiftOption[] = []
-  const segments = text.split(";")
-  for (const seg of segments) {
-    const trimmed = seg.trim()
-    const commaIdx = trimmed.indexOf(",")
-    if (commaIdx > 0) {
-      const amount = parseInt(trimmed.slice(0, commaIdx))
-      const rest = trimmed.slice(commaIdx + 1).trim()
-      // quitar comillas de apertura y cierre de cualquier tipo
-      const label = rest.replace(new RegExp(`^${QUOTE.source}+|${QUOTE.source}+$`, "gu"), "").trim()
-      if (!isNaN(amount) && amount > 0 && label) {
-        options.push({ amount, label })
-        continue
-      }
-    }
-    // fallback: solo numero sin etiqueta
-    const n = parseInt(trimmed)
-    if (!isNaN(n) && n > 0) options.push({ amount: n, label: `$${n.toLocaleString("es-CL")}` })
-  }
-  return options
-}
+export { parseGiftOptions } from "@/lib/gift-options"
+import { parseGiftOptions } from "@/lib/gift-options"
 
 export async function getWeddingInfo(): Promise<WeddingData | null> {
   try {
@@ -231,7 +212,7 @@ export async function updateGuest(
 }
 
 export async function listAllGuests(): Promise<GuestData[]> {
-  let all: GuestData[] = []
+  const all: GuestData[] = []
   let hasMore = true
   let cursor: string | null = null
 
@@ -272,6 +253,8 @@ export async function listAllGuests(): Promise<GuestData[]> {
         confirmedCompanionNames: [],
         dietaryRestrictions: extractMultiSelect(props["Restricciones alimentarias"]),
         gift: extractNumber(props["Regalo"]),
+        giftLabel: extractRichText(props["Regalo Label"]) || null,
+        responsable: (props["Responsable"] as any)?.people?.[0]?.name ?? null,
       })
     }
 
@@ -282,7 +265,32 @@ export async function listAllGuests(): Promise<GuestData[]> {
   return all
 }
 
-export async function updateGuestGift(id: string, amount: number): Promise<void> {
+export async function updateWeddingGiftOptions(options: GiftOption[]): Promise<void> {
+  const text = serializeGiftOptions(options)
+  const res = await fetch(`https://api.notion.com/v1/pages/${WEDDING_PAGE}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
+      "Notion-Version": "2022-06-28",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      properties: {
+        "Montos Regalo": {
+          rich_text: [{ type: "text", text: { content: text } }],
+        },
+      },
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(
+      `Notion update failed: ${(err as { message?: string }).message || res.statusText}`
+    )
+  }
+}
+
+export async function updateGuestGift(id: string, amount: number, label?: string): Promise<void> {
   const res = await fetch(`https://api.notion.com/v1/pages/${id}`, {
     method: "PATCH",
     headers: {
@@ -293,6 +301,11 @@ export async function updateGuestGift(id: string, amount: number): Promise<void>
     body: JSON.stringify({
       properties: {
         Regalo: { number: amount },
+        ...(label !== undefined && {
+          "Regalo Label": {
+            rich_text: [{ type: "text", text: { content: label } }],
+          },
+        }),
       },
     }),
   })

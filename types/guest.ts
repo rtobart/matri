@@ -1,6 +1,7 @@
 export interface GiftOption {
   amount: number
   label: string
+  stock?: number
 }
 
 export interface GuestData {
@@ -15,6 +16,8 @@ export interface GuestData {
   confirmedCompanionNames: string[]
   dietaryRestrictions: string[]
   gift: number | null
+  giftLabel: string | null
+  responsable: string | null
 }
 
 export interface WeddingData {

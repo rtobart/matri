@@ -21,7 +21,7 @@ describe("GiftSection availability display", () => {
       <GiftSection
         {...baseProps}
         montosRegalo={options}
-        soldCounts={{ 10000: 2 }}
+        soldCounts={{ "Pequeño": 2 }}
       />
     )
     expect(screen.getByText("Quedan 3 disponibles")).toBeInTheDocument()
@@ -49,7 +49,7 @@ describe("GiftSection availability display", () => {
       <GiftSection
         {...baseProps}
         montosRegalo={options}
-        soldCounts={{ 10000: 2 }}
+        soldCounts={{ "Pequeño": 2 }}
       />
     )
     expect(screen.queryByText(/Quedan/)).not.toBeInTheDocument()

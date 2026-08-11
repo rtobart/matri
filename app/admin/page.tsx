@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { listAllGuests } from "@/lib/notion"
-import AdminTable from "./AdminTable"
+import AdminTabs from "./AdminTabs"
 import { AdminLogin } from "./AdminLogin"
 
 export const dynamic = "force-dynamic"
@@ -15,53 +15,61 @@ export default async function AdminPage() {
 
   const guests = await listAllGuests()
 
-  const countPeople = (status: string) =>
-    guests
-      .filter((g) => g.status === status)
-      .reduce((s, g) => s + (g.confirmedGuests ?? 1), 0)
-
-  const totalPersonas = countPeople("Confirmado") + countPeople("Tal vez") +
-    guests.filter((g) => g.status === "Declinado" || g.status === "Por Enviar" || g.status === "Pendiente").length
-
+  const confirmed = guests.filter((g) => g.status === "Confirmado")
+  const confirmedPeople = confirmed.reduce((s, g) => s + (g.confirmedGuests ?? 0) + 1, 0)
+  const talVez = guests.filter((g) => g.status === "Tal vez").length
+  const declinados = guests.filter((g) => g.status === "Declinado").length
+  const pendientes = guests.filter((g) => g.status === "Por Enviar" || g.status === "Pendiente").length
   const maxPersonas = guests.reduce((s, g) => s + 1 + g.maxGuests, 0)
 
   return (
     <div className="min-h-screen bg-stone-50 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-medium text-gray-800">
-              Lista de Invitados
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">
-              {guests.length} invitados · {totalPersonas} asistentes · {maxPersonas} capacidad (+2 los novios = {maxPersonas + 2}) · Cada link es único y privado
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <span className="text-sm text-gray-400 flex items-center gap-2">
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-medium text-gray-800">Lista de Invitados</h1>
+          <p className="text-gray-500 text-sm mt-1">
+            {guests.length} invitaciones · {maxPersonas} capacidad total
+          </p>
+        </div>
+
+        {/* Stats grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3">
+            <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-green-400" />
-              {countPeople("Confirmado")} confirmados
-            </span>
-            <span className="text-sm text-gray-400 flex items-center gap-2">
+              <span className="text-xs text-gray-400 uppercase tracking-wide">Confirmados</span>
+            </div>
+            <p className="text-2xl font-semibold text-gray-800">{confirmedPeople}</p>
+            <p className="text-xs text-gray-400">{confirmed.length} invitaciones</p>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3">
+            <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-yellow-400" />
-              {countPeople("Tal vez")} tal vez
-            </span>
-            <span className="text-sm text-gray-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-yellow-400" />
-              {guests.filter((g) => g.status === "Tal vez").length} tal vez
-            </span>
-            <span className="text-sm text-gray-400 flex items-center gap-2">
+              <span className="text-xs text-gray-400 uppercase tracking-wide">Tal vez</span>
+            </div>
+            <p className="text-2xl font-semibold text-gray-800">{talVez}</p>
+            <p className="text-xs text-gray-400">invitaciones</p>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3">
+            <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-red-400" />
-              {guests.filter((g) => g.status === "Declinado").length} declinados
-            </span>
-            <span className="text-sm text-gray-400 flex items-center gap-2">
+              <span className="text-xs text-gray-400 uppercase tracking-wide">Declinados</span>
+            </div>
+            <p className="text-2xl font-semibold text-gray-800">{declinados}</p>
+            <p className="text-xs text-gray-400">invitaciones</p>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3">
+            <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-orange-400" />
-              {guests.filter((g) => g.status === "Por Enviar").length} pendientes
-            </span>
+              <span className="text-xs text-gray-400 uppercase tracking-wide">Pendientes</span>
+            </div>
+            <p className="text-2xl font-semibold text-gray-800">{pendientes}</p>
+            <p className="text-xs text-gray-400">invitaciones</p>
           </div>
         </div>
 
-        <AdminTable guests={guests} />
+        <AdminTabs guests={guests} />
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import Link from "next/link"
 import { GiftSection } from "@/components/GiftSection"
 import NavBar from "../NavBar"
 import { RevealObserver } from "@/components/RevealObserver"
+import { listAllGuests } from "@/lib/notion"
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000"
 
@@ -13,7 +14,7 @@ async function getGuestData(id: string) {
 
 export default async function RegalosPage({ params }: { params: Promise<{ guestId: string }> }) {
   const { guestId } = await params
-  const data = await getGuestData(guestId)
+  const [data, allGuests] = await Promise.all([getGuestData(guestId), listAllGuests()])
 
   if (!data || !data.guest) {
     return (
@@ -28,6 +29,15 @@ export default async function RegalosPage({ params }: { params: Promise<{ guestI
 
   const { guest, wedding } = data
 
+  // Calculate soldCounts: { [label or amount]: count }
+  const soldCounts: Record<string, number> = {}
+  for (const g of allGuests) {
+    if (g.gift != null) {
+      const key = g.giftLabel ?? String(g.gift)
+      soldCounts[key] = (soldCounts[key] ?? 0) + 1
+    }
+  }
+
   return (
     <main className="invitation-shell min-h-screen">
       <NavBar basePath={`/invitacion/${guestId}`} />
@@ -35,7 +45,12 @@ export default async function RegalosPage({ params }: { params: Promise<{ guestI
 
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         <section id="regalos" className="scroll-mt-20 py-20 sm:py-28">
-          <GiftSection guestId={guestId} currentGift={guest.gift} montosRegalo={wedding?.montosRegalo ?? []} />
+          <GiftSection
+            guestId={guestId}
+            currentGift={guest.gift}
+            montosRegalo={wedding?.montosRegalo ?? []}
+            soldCounts={soldCounts}
+          />
         </section>
 
         <div className="mb-20 text-center">
