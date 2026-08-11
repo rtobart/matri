@@ -116,6 +116,16 @@ describe("GiftOptionsTab", () => {
     })
   })
 
+  it("drag handle is visible on mobile (does not have hidden class)", async () => {
+    render(<GiftOptionsTab />)
+    await waitFor(() => screen.getByDisplayValue("Pequeño"))
+
+    const handles = screen.getAllByRole("button", { name: /arrastrar/i })
+    handles.forEach((handle) => {
+      expect(handle.className).not.toMatch(/\bhidden\b/)
+    })
+  })
+
   it("renders a drag handle for each option row", async () => {
     render(<GiftOptionsTab />)
     await waitFor(() => screen.getByDisplayValue("Pequeño"))

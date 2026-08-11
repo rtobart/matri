@@ -60,7 +60,7 @@ function SortableRow({
         {...attributes}
         {...listeners}
         aria-label="Arrastrar para reordenar"
-        className="hidden sm:block cursor-grab text-gray-400 hover:text-gray-600 px-1 py-1.5 select-none shrink-0"
+        className="cursor-grab text-gray-400 hover:text-gray-600 px-1 py-1.5 select-none shrink-0"
       >
         ⠿
       </button>
