@@ -7,6 +7,7 @@ interface Props {
   guestId: string
   currentGift: number | null
   montosRegalo: GiftOption[]
+  soldCounts?: Record<number, number>
 }
 
 const DEFAULT_OPTIONS: GiftOption[] = [
@@ -15,17 +16,34 @@ const DEFAULT_OPTIONS: GiftOption[] = [
   { amount: 100000, label: "Una aventura juntos" },
 ]
 
-export function GiftSection({ guestId, currentGift, montosRegalo }: Props) {
+function isSoldOut(option: GiftOption, soldCounts: Record<number, number>): boolean {
+  if (option.stock === undefined || option.stock <= 0) return false
+  const sold = soldCounts[option.amount] ?? 0
+  return sold >= option.stock
+}
+
+export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {} }: Props) {
   const presetOptions = montosRegalo.length > 0 ? montosRegalo : DEFAULT_OPTIONS
-  const [amount, setAmount] = useState(presetOptions[0].amount)
+
+  // Find first non-sold-out option as default
+  const firstAvailable = presetOptions.find((o) => !isSoldOut(o, soldCounts))
+  const [amount, setAmount] = useState(firstAvailable?.amount ?? presetOptions[0].amount)
   const [customAmount, setCustomAmount] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
   async function handleGift() {
+    const finalAmount = customAmount ? parseInt(customAmount) : amount
+
+    // Check sold-out in React state (not just HTML disabled)
+    const selectedOption = presetOptions.find((o) => o.amount === finalAmount)
+    if (selectedOption && isSoldOut(selectedOption, soldCounts)) {
+      setError("Esta opción ya no está disponible")
+      return
+    }
+
     setLoading(true)
     setError("")
-    const finalAmount = customAmount ? parseInt(customAmount) : amount
 
     if (!finalAmount || finalAmount <= 0) {
       setError("Ingresa un monto válido")
@@ -41,11 +59,20 @@ export function GiftSection({ guestId, currentGift, montosRegalo }: Props) {
       })
       const data = await res.json()
       if (data.initPoint) window.location.href = data.initPoint
+      else if (data.error === "gift_sold_out") setError("Esta opción ya no está disponible")
       else setError(data.error || "Error al crear el pago")
     } catch {
       setError("Error de conexión")
     }
     setLoading(false)
+  }
+
+  function selectOption(optionAmount: number) {
+    const option = presetOptions.find((o) => o.amount === optionAmount)
+    if (option && isSoldOut(option, soldCounts)) return // Don't allow selecting sold-out
+    setAmount(optionAmount)
+    setCustomAmount("")
+    setError("")
   }
 
   const selectedAmount = customAmount ? parseInt(customAmount) : amount
@@ -61,29 +88,47 @@ export function GiftSection({ guestId, currentGift, montosRegalo }: Props) {
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {presetOptions.map((preset) => (
-          <button
-            key={preset.amount}
-            type="button"
-            onClick={() => { setAmount(preset.amount); setCustomAmount(""); setError("") }}
-            className={`flex flex-col items-center border px-4 py-4 text-center transition-all ${
-              !customAmount && amount === preset.amount
-                ? "border-[var(--sage-dark)] bg-[var(--sage)]/10"
-                : "border-[var(--line)] bg-transparent hover:border-[var(--sage-dark)]"
-            }`}
-          >
-            <span className={`text-sm leading-snug ${
-              !customAmount && amount === preset.amount
-                ? "text-[var(--sage-dark)]"
-                : "text-[var(--foreground)]"
-            }`}>
-              {preset.label}
-            </span>
-            <span className="mt-1 text-xs text-[var(--ink-muted)]">
-              ${preset.amount.toLocaleString("es-CL")}
-            </span>
-          </button>
-        ))}
+        {presetOptions.map((preset) => {
+          const soldOut = isSoldOut(preset, soldCounts)
+          const isSelected = !customAmount && amount === preset.amount
+          return (
+            <button
+              key={preset.amount}
+              type="button"
+              onClick={() => selectOption(preset.amount)}
+              disabled={soldOut}
+              aria-disabled={soldOut}
+              className={`flex flex-col items-center border px-4 py-4 text-center transition-all ${
+                soldOut
+                  ? "border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed"
+                  : isSelected
+                  ? "border-[var(--sage-dark)] bg-[var(--sage)]/10"
+                  : "border-[var(--line)] bg-transparent hover:border-[var(--sage-dark)]"
+              }`}
+            >
+              <span className={`text-sm leading-snug ${
+                soldOut
+                  ? "text-gray-400"
+                  : isSelected
+                  ? "text-[var(--sage-dark)]"
+                  : "text-[var(--foreground)]"
+              }`}>
+                {preset.label}
+              </span>
+              <span className="mt-1 text-xs text-[var(--ink-muted)]">
+                ${preset.amount.toLocaleString("es-CL")}
+              </span>
+              {preset.stock !== undefined && !soldOut && (
+                <span className="mt-1 text-xs text-[var(--ink-muted)]">
+                  Quedan {preset.stock - (soldCounts[preset.amount] ?? 0)} disponibles
+                </span>
+              )}
+              {soldOut && (
+                <span className="mt-1 text-xs text-gray-400">Agotado</span>
+              )}
+            </button>
+          )
+        })}
       </div>
 
       <div className="flex items-center justify-center gap-2 border-b border-[var(--line)] pb-2">
