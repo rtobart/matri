@@ -28,7 +28,7 @@ export async function PUT(request: NextRequest) {
   // confirmedGuests siempre = total de personas (invitado + acompañantes)
   const confirmed =
     confirmedNames !== undefined
-      ? confirmedNames.length
+      ? confirmedNames.length + 1  // +1 = el invitado principal
       : typeof body.confirmedGuests === "number" && body.confirmedGuests >= 0
         ? 1 + Math.floor(body.confirmedGuests)   // +1 = el invitado principal
         : 0

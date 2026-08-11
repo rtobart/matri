@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 import { listAllGuests } from "@/lib/notion"
+import { calcConfirmedPeople } from "@/lib/adminKpi"
 import AdminTabs from "./AdminTabs"
 import { AdminLogin } from "./AdminLogin"
 
@@ -16,7 +17,7 @@ export default async function AdminPage() {
   const guests = await listAllGuests()
 
   const confirmed = guests.filter((g) => g.status === "Confirmado")
-  const confirmedPeople = confirmed.reduce((s, g) => s + (g.confirmedGuests ?? 0) + 1, 0)
+  const confirmedPeople = calcConfirmedPeople(confirmed)
   const talVez = guests.filter((g) => g.status === "Tal vez").length
   const declinados = guests.filter((g) => g.status === "Declinado").length
   const pendientes = guests.filter((g) => g.status === "Por Enviar" || g.status === "Pendiente").length

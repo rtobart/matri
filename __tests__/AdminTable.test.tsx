@@ -25,6 +25,30 @@ const guests: GuestData[] = [
   },
 ]
 
+describe("AdminTable - totalConfirmados counter", () => {
+  it("shows 1 confirmado for a guest with no additional companions (confirmedGuests=1)", () => {
+    const soloGuest: GuestData[] = [
+      {
+        id: "solo-1",
+        name: "Pedro Pérez",
+        email: null,
+        phone: null,
+        status: "Confirmado",
+        maxGuests: 0,
+        confirmedGuests: 1,
+        companionNames: [],
+        confirmedCompanionNames: [],
+        dietaryRestrictions: [],
+        gift: null,
+        giftLabel: null,
+        responsable: null,
+      },
+    ]
+    render(<AdminTable guests={soloGuest} />)
+    expect(screen.getByText(/1 confirmados/i)).toBeInTheDocument()
+  })
+})
+
 describe("AdminTable - copy gift link", () => {
   beforeEach(() => {
     Object.assign(navigator, {

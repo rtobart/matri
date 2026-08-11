@@ -89,7 +89,7 @@ export default function AdminTable({ guests }: { guests: GuestData[] }) {
           const totalInvitados = groupGuests.reduce((sum, g) => sum + g.maxGuests + 1, 0)
           const totalConfirmados = groupGuests
             .filter((g) => g.status === "Confirmado")
-            .reduce((sum, g) => sum + (g.confirmedGuests ?? 0) + 1, 0)
+            .reduce((sum, g) => sum + (g.confirmedGuests ?? 0), 0)
 
           return (
             <div
