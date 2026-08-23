@@ -201,11 +201,22 @@ export default function GiftOptionsTab() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-medium text-gray-700">Opciones de Regalo</h2>
-        <p className="text-sm text-gray-400">
-          Define los montos preset que verán los invitados al elegir un regalo.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="text-lg font-medium text-gray-700">Opciones de Regalo</h2>
+          <p className="text-sm text-gray-400">
+            Define los montos preset que verán los invitados al elegir un regalo.
+          </p>
+        </div>
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label="Total de regalos"
+          className="flex w-fit items-center gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm"
+        >
+          <span className="text-xs uppercase tracking-wide text-gray-400">Total de regalos</span>
+          <span className="text-2xl font-semibold text-gray-800">{options.length}</span>
+        </div>
       </div>
 
       <DndContext

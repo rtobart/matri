@@ -104,7 +104,7 @@ export async function getGuest(id: string): Promise<GuestData | null> {
       dietaryRestrictions: extractMultiSelect(props["Restricciones alimentarias"]),
       gift: extractNumber(props["Regalo"]),
       giftLabel: extractRichText(props["Regalo Label"]) || null,
-      responsable: (props["Responsable"] as any)?.people?.[0]?.name ?? null,
+      responsable: (props["Responsable"] as { people?: Array<{ name?: string | null }> })?.people?.[0]?.name ?? null,
     }
   } catch {
     return null
@@ -254,7 +254,7 @@ export async function listAllGuests(): Promise<GuestData[]> {
         dietaryRestrictions: extractMultiSelect(props["Restricciones alimentarias"]),
         gift: extractNumber(props["Regalo"]),
         giftLabel: extractRichText(props["Regalo Label"]) || null,
-        responsable: (props["Responsable"] as any)?.people?.[0]?.name ?? null,
+        responsable: (props["Responsable"] as { people?: Array<{ name?: string | null }> })?.people?.[0]?.name ?? null,
       })
     }
 

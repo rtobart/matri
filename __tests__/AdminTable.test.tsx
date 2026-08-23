@@ -63,7 +63,7 @@ describe("AdminTable - copy gift link", () => {
     ).toBeInTheDocument()
   })
 
-  it("copies the invitacion URL with #regalo hash when clicked", async () => {
+  it("copies the dedicated regalos URL when clicked", async () => {
     render(<AdminTable guests={guests} />)
     const btn = screen.getAllByRole("button", { name: /link regalo/i })[0]
     fireEvent.click(btn)
@@ -75,7 +75,7 @@ describe("AdminTable - copy gift link", () => {
     })
 
     const url: string = (navigator.clipboard.writeText as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    expect(url).toContain("#regalo")
+    expect(url).toContain("/invitacion/abc-123/regalos")
   })
 
   it("shows feedback after copying gift link", async () => {

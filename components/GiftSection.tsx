@@ -23,12 +23,29 @@ function isSoldOut(option: GiftOption, soldCounts: Record<string, number>): bool
   return sold >= option.stock
 }
 
+function getPresetOptionIdentities(options: GiftOption[]): string[] {
+  const occurrences = new Map<string, number>()
+
+  return options.map((option) => {
+    const identity = JSON.stringify([option.amount, option.label, option.stock ?? null])
+    const occurrence = occurrences.get(identity) ?? 0
+    occurrences.set(identity, occurrence + 1)
+    return `${identity}:${occurrence}`
+  })
+}
+
 export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {} }: Props) {
   const presetOptions = montosRegalo.length > 0 ? montosRegalo : DEFAULT_OPTIONS
+  const presetOptionIdentities = getPresetOptionIdentities(presetOptions)
 
   // Find first non-sold-out option as default
-  const firstAvailable = presetOptions.find((o) => !isSoldOut(o, soldCounts))
+  const firstAvailableIndex = presetOptions.findIndex((o) => !isSoldOut(o, soldCounts))
+  const initialPresetIndex = firstAvailableIndex >= 0 ? firstAvailableIndex : 0
+  const firstAvailable = presetOptions[initialPresetIndex]
   const [amount, setAmount] = useState(firstAvailable?.amount ?? presetOptions[0].amount)
+  const [selectedPresetIdentity, setSelectedPresetIdentity] = useState(
+    presetOptionIdentities[initialPresetIndex]
+  )
   const [customAmount, setCustomAmount] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -37,7 +54,9 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
     const finalAmount = customAmount ? parseInt(customAmount) : amount
 
     // Check sold-out in React state (not just HTML disabled)
-    const selectedOption = presetOptions.find((o) => o.amount === finalAmount)
+    const selectedOption = customAmount
+      ? presetOptions.find((o) => o.amount === finalAmount)
+      : presetOptions[presetOptionIdentities.indexOf(selectedPresetIdentity)]
     if (selectedOption && isSoldOut(selectedOption, soldCounts)) {
       setError("Esta opción ya no está disponible")
       return
@@ -72,10 +91,11 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
     setLoading(false)
   }
 
-  function selectOption(optionAmount: number) {
-    const option = presetOptions.find((o) => o.amount === optionAmount)
-    if (option && isSoldOut(option, soldCounts)) return // Don't allow selecting sold-out
-    setAmount(optionAmount)
+  function selectOption(optionIndex: number) {
+    const option = presetOptions[optionIndex]
+    if (isSoldOut(option, soldCounts)) return // Don't allow selecting sold-out
+    setAmount(option.amount)
+    setSelectedPresetIdentity(presetOptionIdentities[optionIndex])
     setCustomAmount("")
     setError("")
   }
@@ -93,14 +113,14 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {presetOptions.map((preset) => {
+        {presetOptions.map((preset, index) => {
           const soldOut = isSoldOut(preset, soldCounts)
-          const isSelected = !customAmount && amount === preset.amount
+          const isSelected = !customAmount && selectedPresetIdentity === presetOptionIdentities[index]
           return (
             <button
-              key={preset.amount}
+              key={presetOptionIdentities[index]}
               type="button"
-              onClick={() => selectOption(preset.amount)}
+              onClick={() => selectOption(index)}
               disabled={soldOut}
               aria-disabled={soldOut}
               className={`flex flex-col items-center border px-4 py-4 text-center transition-all ${

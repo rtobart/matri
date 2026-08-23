@@ -129,7 +129,7 @@ export default async function InvitacionPage({ params }: { params: Promise<{ gue
 
         <section id="regalos" className="section-reveal scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-28 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/gift-icon.svg" alt="" className="mx-auto mb-4 h-28 w-auto opacity-70" />
+          <img src="/gift-icon.png" alt="" className="mx-auto mb-4 h-28 w-auto opacity-70" />
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--sage-dark)]">Regalos</p>
           <h2 className="font-display text-3xl text-[var(--foreground)] mb-8">Lista de regalos</h2>
           <Link

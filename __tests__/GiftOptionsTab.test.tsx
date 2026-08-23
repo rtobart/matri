@@ -8,6 +8,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import GiftOptionsTab from "@/app/admin/GiftOptionsTab"
 import type { GiftOption } from "@/types/guest"
 import { PointerSensor, TouchSensor } from "@dnd-kit/core"
+import { arrayMove } from "@dnd-kit/sortable"
 
 // Mock fetch
 const mockFetch = vi.fn()
@@ -58,6 +59,20 @@ describe("GiftOptionsTab", () => {
       expect(screen.getByDisplayValue("10000")).toBeInTheDocument()
       expect(screen.getByDisplayValue("50000")).toBeInTheDocument()
     })
+  })
+
+  it("shows the total number of gifts and keeps it in sync when options change", async () => {
+    render(<GiftOptionsTab />)
+
+    const total = await screen.findByLabelText("Total de regalos")
+    expect(total).toHaveTextContent("2")
+
+    fireEvent.click(screen.getByRole("button", { name: /agregar/i }))
+    expect(total).toHaveTextContent("3")
+
+    const removeButtons = screen.getAllByRole("button", { name: /eliminar/i })
+    removeButtons.forEach((button) => fireEvent.click(button))
+    expect(total).toHaveTextContent("0")
   })
 
   it("allows adding a new gift option", async () => {
@@ -179,7 +194,6 @@ describe("GiftOptionsTab", () => {
       { amount: 50000, label: "Grande", _id: "b" },
     ]
     // arrayMove(arr, 0, 1) swaps first and second
-    const { arrayMove } = require("@dnd-kit/sortable")
     const reordered = arrayMove(opts, 0, 1)
     expect(reordered[0].label).toBe("Grande")
     expect(reordered[1].label).toBe("Pequeño")
