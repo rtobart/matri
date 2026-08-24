@@ -103,7 +103,7 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
   const selectedAmount = customAmount ? parseInt(customAmount) : amount
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 pb-20 sm:pb-0">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/car.svg" alt="" className="mx-auto -mt-16 mb-2 h-56 w-auto opacity-70" />
@@ -174,7 +174,7 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
         type="button"
         onClick={handleGift}
         disabled={loading}
-        className="w-full border border-[var(--foreground)] bg-[var(--foreground)] px-6 py-3 text-sm font-medium tracking-wide text-[var(--cream)] transition-colors hover:bg-[var(--sage-dark)] disabled:opacity-50"
+        className="fixed bottom-4 left-4 right-4 z-50 w-auto rounded-full border border-[var(--foreground)] bg-[var(--foreground)] px-6 py-3.5 text-sm font-medium tracking-wide text-[var(--cream)] shadow-lg transition-colors hover:bg-[var(--sage-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage-dark)] focus-visible:ring-offset-2 disabled:opacity-50 sm:static sm:w-full sm:rounded-none sm:py-3 sm:shadow-none"
       >
         {loading ? "Redirigiendo a Mercado Pago..." : "Regalar"}
       </button>
