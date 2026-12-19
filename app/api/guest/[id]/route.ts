@@ -16,5 +16,9 @@ export async function GET(
     return NextResponse.json({ error: "Invitado no encontrado" }, { status: 404 })
   }
 
-  return NextResponse.json({ guest, wedding })
+  const { id: guestId, name, status, maxGuests, confirmedGuests, companionNames,
+    confirmedCompanionNames, dietaryRestrictions, gift } = guest
+  return NextResponse.json({ guest: { id: guestId, name, status, maxGuests, confirmedGuests,
+    companionNames, confirmedCompanionNames, dietaryRestrictions, gift }, wedding },
+    { headers: { "Cache-Control": "private, no-store" } })
 }

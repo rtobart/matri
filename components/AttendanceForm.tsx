@@ -33,6 +33,7 @@ export function AttendanceForm({
   const [status, setStatus] = useState<AttendanceStatus>(savedStatus)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState(false)
 
   // --- Modo nombres ---
   const useNameMode = companionNames.length > 0
@@ -62,14 +63,20 @@ export function AttendanceForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
-    if (useNameMode) {
-      const names = Array.from(selectedNames)
-      await onSubmit({ status, confirmedGuests: names.length, confirmedCompanionNames: names })
-    } else {
-      await onSubmit({ status, confirmedGuests })
+    setError(false)
+    try {
+      if (useNameMode) {
+        const names = Array.from(selectedNames)
+        await onSubmit({ status, confirmedGuests: names.length, confirmedCompanionNames: names })
+      } else {
+        await onSubmit({ status, confirmedGuests: confirmedGuests + 1 })
+      }
+      setSuccess(true)
+    } catch {
+      setError(true)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-    setSuccess(true)
   }
 
   if (success) {
@@ -162,6 +169,7 @@ export function AttendanceForm({
       >
         {loading ? "Guardando..." : "Guardar"}
       </button>
+      {error && <p role="alert" className="text-center text-sm text-[var(--clay)]">No se pudo guardar. Intenta nuevamente.</p>}
       <p className="mt-2 text-sm text-[var(--ink-muted)]">*Puedes modificar tu respuesta hasta el 05/12/26.</p>
     </form>
   )

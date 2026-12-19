@@ -9,6 +9,7 @@ vi.mock("@/lib/mercadopago", () => ({
 }))
 
 vi.mock("@/lib/notion", () => ({
+  getGuest: vi.fn(async (id: string) => ({ id })),
   getWeddingInfo: vi.fn(),
   listAllGuests: vi.fn(),
 }))

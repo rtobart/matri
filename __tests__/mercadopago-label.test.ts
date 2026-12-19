@@ -46,6 +46,7 @@ describe("createPreference - label in metadata and title", () => {
 
     const callBody = mockCreate.mock.calls[0][0].body
     expect(callBody.items[0].title).toBe("Regalo de matrimonio")
-    expect(callBody.metadata).toBeUndefined()
+    expect(callBody.metadata.gift_label).toBeUndefined()
+    expect(callBody.metadata.payment_proof).toEqual(expect.any(String))
   })
 })

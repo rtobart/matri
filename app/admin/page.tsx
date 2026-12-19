@@ -3,6 +3,7 @@ import { listAllGuests } from "@/lib/notion"
 import { calcConfirmedPeople } from "@/lib/adminKpi"
 import AdminTabs from "./AdminTabs"
 import { AdminLogin } from "./AdminLogin"
+import { verifyAdminSession } from "@/lib/admin-session"
 
 export const dynamic = "force-dynamic"
 
@@ -10,7 +11,7 @@ export default async function AdminPage() {
   const cookieStore = await cookies()
   const token = cookieStore.get("admin_token")?.value
 
-  if (token !== "authenticated") {
+  if (!verifyAdminSession(token)) {
     return <AdminLogin />
   }
 

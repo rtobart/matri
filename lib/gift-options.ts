@@ -1,5 +1,12 @@
 import type { GiftOption, GuestData } from "@/types/guest"
 
+export const DEFAULT_GIFT_OPTIONS: GiftOption[] = [
+  { amount: 20000, label: "Un detalle especial" },
+  { amount: 50000, label: "Un momento memorable" },
+  { amount: 100000, label: "Una aventura juntos" },
+]
+export const CUSTOM_GIFT_LABEL = "__matri_custom__"
+
 // Older payments may only have an amount. Attribute them only when that
 // amount identifies a single preset.
 export function getGiftSoldCounts(

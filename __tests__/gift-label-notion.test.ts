@@ -42,9 +42,15 @@ global.fetch = mockFetch
 describe("getGuest - reads Regalo Label", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockFetch.mockResolvedValue({
-      json: async () => ({ results: [] }),
-    })
+    mockFetch.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => ({
+        results: url.includes("/query") ? [
+          { id: "11111111-1111-1111-1111-111111111111", properties: {} },
+          { id: "22222222-2222-2222-2222-222222222222", properties: {} },
+        ] : [],
+      }),
+    }))
   })
 
   it("returns giftLabel from 'Regalo Label' rich_text property", async () => {
@@ -52,7 +58,7 @@ describe("getGuest - reads Regalo Label", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mockRetrieve = (mp as any)._mockRetrieve as ReturnType<typeof vi.fn>
     mockRetrieve.mockResolvedValue({
-      id: "page-1",
+      id: "11111111-1111-1111-1111-111111111111",
       properties: {
         "Nombre": { title: [{ plain_text: "Test Guest" }] },
         "Email": { email: "test@test.com" },
@@ -68,7 +74,7 @@ describe("getGuest - reads Regalo Label", () => {
     })
 
     const { getGuest } = await import("@/lib/notion")
-    const guest = await getGuest("page-1")
+    const guest = await getGuest("11111111-1111-1111-1111-111111111111")
 
     expect(guest).not.toBeNull()
     expect(guest!.giftLabel).toBe("Un momento memorable")
@@ -79,7 +85,7 @@ describe("getGuest - reads Regalo Label", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mockRetrieve = (mp as any)._mockRetrieve as ReturnType<typeof vi.fn>
     mockRetrieve.mockResolvedValue({
-      id: "page-2",
+      id: "22222222-2222-2222-2222-222222222222",
       properties: {
         "Nombre": { title: [{ plain_text: "Test Guest" }] },
         "Email": { email: null },
@@ -95,7 +101,7 @@ describe("getGuest - reads Regalo Label", () => {
     })
 
     const { getGuest } = await import("@/lib/notion")
-    const guest = await getGuest("page-2")
+    const guest = await getGuest("22222222-2222-2222-2222-222222222222")
 
     expect(guest).not.toBeNull()
     expect(guest!.giftLabel).toBeNull()
@@ -144,6 +150,7 @@ describe("listAllGuests - reads Regalo Label", () => {
         has_more: false,
         next_cursor: null,
       }),
+      ok: true,
     })
 
     const { listAllGuests } = await import("@/lib/notion")
@@ -183,7 +190,7 @@ describe("updateGuestGift - writes Regalo Label", () => {
     })
   })
 
-  it("does NOT write Regalo Label when label is undefined", async () => {
+  it("clears the previous label when label is undefined", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       json: async () => ({}),
@@ -193,7 +200,7 @@ describe("updateGuestGift - writes Regalo Label", () => {
     await updateGuestGift("guest-1", 50000)
 
     const body = JSON.parse(mockFetch.mock.calls[0][1].body)
-    expect(body.properties["Regalo Label"]).toBeUndefined()
+    expect(body.properties["Regalo Label"]).toEqual({ rich_text: [] })
   })
 })
 

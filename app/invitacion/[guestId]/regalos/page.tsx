@@ -2,22 +2,16 @@ import Link from "next/link"
 import { GiftSection } from "@/components/GiftSection"
 import NavBar from "../NavBar"
 import { RevealObserver } from "@/components/RevealObserver"
-import { listAllGuests } from "@/lib/notion"
+import { getGuest, getWeddingInfo, listAllGuests } from "@/lib/notion"
 import { getGiftSoldCounts } from "@/lib/gift-options"
-
-const BASE_URL = process.env.BASE_URL || "http://localhost:3000"
-
-async function getGuestData(id: string) {
-  const res = await fetch(`${BASE_URL}/api/guest/${id}`, { cache: "no-store" })
-  if (!res.ok) return null
-  return res.json()
-}
 
 export default async function RegalosPage({ params }: { params: Promise<{ guestId: string }> }) {
   const { guestId } = await params
-  const [data, allGuests] = await Promise.all([getGuestData(guestId), listAllGuests()])
+  const [guest, wedding, allGuests] = await Promise.all([
+    getGuest(guestId), getWeddingInfo(), listAllGuests(),
+  ])
 
-  if (!data || !data.guest) {
+  if (!guest) {
     return (
       <div className="invitation-shell flex min-h-screen items-center justify-center p-4">
         <div className="text-center">
@@ -27,8 +21,6 @@ export default async function RegalosPage({ params }: { params: Promise<{ guestI
       </div>
     )
   }
-
-  const { guest, wedding } = data
 
   const soldCounts = getGiftSoldCounts(wedding?.montosRegalo ?? [], allGuests)
 

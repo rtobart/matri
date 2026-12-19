@@ -5,20 +5,14 @@ import ConfirmClient from "./ConfirmClient"
 import NavBar from "./NavBar"
 import { RevealObserver } from "@/components/RevealObserver"
 import type { AttendanceStatus } from "@/types/guest"
-
-const BASE_URL = process.env.BASE_URL || "http://localhost:3000"
-
-async function getGuestData(id: string) {
-  const res = await fetch(`${BASE_URL}/api/guest/${id}`, { cache: "no-store" })
-  if (!res.ok) return null
-  return res.json()
-}
+import { getGuest, getWeddingInfo } from "@/lib/notion"
+import { saveGuestResponse } from "@/lib/guest-response"
 
 export default async function InvitacionPage({ params }: { params: Promise<{ guestId: string }> }) {
   const { guestId } = await params
-  const data = await getGuestData(guestId)
+  const [guest, wedding] = await Promise.all([getGuest(guestId), getWeddingInfo()])
 
-  if (!data || !data.guest) {
+  if (!guest) {
     return (
       <div className="invitation-shell flex min-h-screen items-center justify-center p-4">
         <div className="text-center">
@@ -29,33 +23,20 @@ export default async function InvitacionPage({ params }: { params: Promise<{ gue
     )
   }
 
-  const { guest, wedding } = data
-
   async function confirmAttendance(formData: {
     status: AttendanceStatus
     confirmedGuests: number
     confirmedCompanionNames?: string[]
   }): Promise<void> {
     "use server"
-    await fetch(`${BASE_URL}/api/confirm`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ guestId, ...formData }),
-    })
+    const result = await saveGuestResponse({ guestId, ...formData })
+    if (result.error) throw new Error(result.error)
   }
 
   async function saveRestrictions(restrictions: string[]): Promise<void> {
     "use server"
-    await fetch(`${BASE_URL}/api/confirm`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        guestId,
-        status: guest.status !== "Por Enviar" ? guest.status : "Confirmado",
-        confirmedGuests: guest.confirmedGuests ?? 0,
-        dietaryRestrictions: restrictions,
-      }),
-    })
+    const result = await saveGuestResponse({ guestId, dietaryRestrictions: restrictions })
+    if (result.error) throw new Error(result.error)
   }
 
   return (

@@ -22,6 +22,7 @@ export function MenuSelector({ currentRestrictions, onSubmit }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set(currentRestrictions))
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState(false)
 
   function toggle(option: string) {
     const next = new Set(selected)
@@ -32,10 +33,16 @@ export function MenuSelector({ currentRestrictions, onSubmit }: Props) {
 
   async function handleSave() {
     setLoading(true)
-    await onSubmit(Array.from(selected))
-    setLoading(false)
-    setSuccess(true)
-    setTimeout(() => setSuccess(false), 2000)
+    setError(false)
+    try {
+      await onSubmit(Array.from(selected))
+      setSuccess(true)
+      setTimeout(() => setSuccess(false), 2000)
+    } catch {
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -75,6 +82,7 @@ export function MenuSelector({ currentRestrictions, onSubmit }: Props) {
           {loading ? "Guardando..." : "Guardar preferencias"}
         </button>
         {success && <p className="mt-2 text-center text-sm font-medium text-[var(--sage-dark)]">Guardado</p>}
+        {error && <p role="alert" className="mt-2 text-center text-sm text-[var(--clay)]">No se pudo guardar. Intenta nuevamente.</p>}
       </div>
     </div>
   )

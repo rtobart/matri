@@ -5,6 +5,11 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => ({ value: "test-session" }) }),
+}))
+vi.mock("@/lib/admin-session", () => ({ verifyAdminSession: (token: string) => token === "test-session" }))
+
 // Mock notion lib
 vi.mock("@/lib/notion", () => ({
   getWeddingInfo: vi.fn(),

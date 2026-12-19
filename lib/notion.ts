@@ -81,6 +81,10 @@ async function getComments(id: string): Promise<string[]> {
 }
 
 export async function getGuest(id: string): Promise<GuestData | null> {
+  if (!/^[a-f\d]{32}$|^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(id)) return null
+  const normalize = (value: string) => value.replace(/-/g, "").toLowerCase()
+  const guests = await listAllGuests()
+  if (!guests.some((guest) => normalize(guest.id) === normalize(id))) return null
   try {
     const response = await notion.pages.retrieve({ page_id: id })
 
@@ -123,7 +127,7 @@ export async function getWeddingInfo(): Promise<WeddingData | null> {
           Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
           "Notion-Version": "2022-06-28",
         },
-        next: { revalidate: 60 },
+        cache: "no-store",
       }
     )
 
@@ -236,6 +240,7 @@ export async function listAllGuests(): Promise<GuestData[]> {
       }
     )
 
+    if (!res.ok) throw new Error(`Notion guests query failed: ${res.status}`)
     const data = await res.json()
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -301,11 +306,9 @@ export async function updateGuestGift(id: string, amount: number, label?: string
     body: JSON.stringify({
       properties: {
         Regalo: { number: amount },
-        ...(label !== undefined && {
-          "Regalo Label": {
-            rich_text: [{ type: "text", text: { content: label } }],
-          },
-        }),
+        "Regalo Label": {
+          rich_text: label === undefined ? [] : [{ type: "text", text: { content: label } }],
+        },
       },
     }),
   })

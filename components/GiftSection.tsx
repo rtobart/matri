@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import type { GiftOption } from "@/types/guest"
+import { DEFAULT_GIFT_OPTIONS } from "@/lib/gift-options"
 
 interface Props {
   guestId: string
@@ -9,12 +10,6 @@ interface Props {
   montosRegalo: GiftOption[]
   soldCounts?: Record<string, number>
 }
-
-const DEFAULT_OPTIONS: GiftOption[] = [
-  { amount: 20000, label: "Un detalle especial" },
-  { amount: 50000, label: "Un momento memorable" },
-  { amount: 100000, label: "Una aventura juntos" },
-]
 
 function isSoldOut(option: GiftOption, soldCounts: Record<string, number>): boolean {
   if (option.stock === undefined || option.stock <= 0) return false
@@ -35,7 +30,7 @@ function getPresetOptionIdentities(options: GiftOption[]): string[] {
 }
 
 export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {} }: Props) {
-  const presetOptions = montosRegalo.length > 0 ? montosRegalo : DEFAULT_OPTIONS
+  const presetOptions = montosRegalo.length > 0 ? montosRegalo : DEFAULT_GIFT_OPTIONS
   const presetOptionIdentities = getPresetOptionIdentities(presetOptions)
 
   // Find first non-sold-out option as default

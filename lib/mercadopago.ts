@@ -1,4 +1,5 @@
 import { MercadoPagoConfig, Preference } from "mercadopago"
+import { paymentProof } from "@/lib/payment-validation"
 
 function getClient() {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN
@@ -33,7 +34,7 @@ export async function createPreference(
         },
       ],
       external_reference: guestId,
-      ...(label !== undefined && { metadata: { gift_label: label } }),
+      metadata: { payment_proof: paymentProof(guestId, amount, label), ...(label !== undefined && { gift_label: label }) },
       ...(isSandbox && { binary_mode: true }),
       payment_methods: {
         excluded_payment_methods: [],
