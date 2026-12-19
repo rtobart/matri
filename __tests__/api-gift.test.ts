@@ -95,9 +95,9 @@ describe("POST /api/gift - passes label to createPreference", () => {
     mockListAllGuests.mockResolvedValue([])
     mockCreatePreference.mockResolvedValue("http://mp.url")
 
-    await POST(makeRequest({ guestId: "g1", amount: 50000, label: "Una aventura juntos" }))
+    await POST(makeRequest({ guestId: "g1", amount: 50000, label: "Grande" }))
 
-    expect(mockCreatePreference).toHaveBeenCalledWith("g1", 50000, "Una aventura juntos")
+    expect(mockCreatePreference).toHaveBeenCalledWith("g1", 50000, "Grande")
   })
 
   it("calls createPreference without label when label not in request", async () => {
@@ -108,5 +108,42 @@ describe("POST /api/gift - passes label to createPreference", () => {
     await POST(makeRequest({ guestId: "g1", amount: 50000 }))
 
     expect(mockCreatePreference).toHaveBeenCalledWith("g1", 50000, undefined)
+  })
+})
+
+describe("POST /api/gift - presets with the same amount", () => {
+  const options = [
+    { amount: 20000, label: "Copas", stock: 2 },
+    { amount: 20000, label: "Toallas", stock: 1 },
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGetWeddingInfo.mockResolvedValue({ ...baseWedding, montosRegalo: options })
+    mockListAllGuests.mockResolvedValue([
+      { id: "g0", name: "", email: null, phone: null, status: "", maxGuests: 0,
+        confirmedGuests: null, companionNames: [], confirmedCompanionNames: [],
+        dietaryRestrictions: [], gift: 20000, giftLabel: "Toallas", responsable: null },
+    ])
+    mockCreatePreference.mockResolvedValue("http://mp.url")
+  })
+
+  it("allows the available preset even if another with the same amount is sold out", async () => {
+    const res = await POST(makeRequest({ guestId: "g1", amount: 20000, label: "Copas" }))
+    expect(res.status).toBe(200)
+    expect(mockCreatePreference).toHaveBeenCalledWith("g1", 20000, "Copas")
+  })
+
+  it("rejects the sold-out preset", async () => {
+    const res = await POST(makeRequest({ guestId: "g1", amount: 20000, label: "Toallas" }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: "gift_sold_out" })
+    expect(mockCreatePreference).not.toHaveBeenCalled()
+  })
+
+  it("allows a custom contribution without assigning a preset", async () => {
+    const res = await POST(makeRequest({ guestId: "g1", amount: 20000, isCustom: true }))
+    expect(res.status).toBe(200)
+    expect(mockCreatePreference).toHaveBeenCalledWith("g1", 20000, undefined)
   })
 })

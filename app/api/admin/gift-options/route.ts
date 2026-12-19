@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getWeddingInfo, updateWeddingGiftOptions, listAllGuests } from "@/lib/notion"
 import type { GiftOption } from "@/types/guest"
+import { getGiftSoldCounts } from "@/lib/gift-options"
 
 export async function GET() {
   const [wedding, guests] = await Promise.all([getWeddingInfo(), listAllGuests()])
@@ -8,14 +9,7 @@ export async function GET() {
     return NextResponse.json({ error: "Wedding info not found" }, { status: 404 })
   }
 
-  // Build soldCounts: { [label or amount]: count }
-  const soldCounts: Record<string, number> = {}
-  for (const guest of guests) {
-    if (guest.gift != null) {
-      const key = guest.giftLabel ?? String(guest.gift)
-      soldCounts[key] = (soldCounts[key] ?? 0) + 1
-    }
-  }
+  const soldCounts = getGiftSoldCounts(wedding.montosRegalo, guests)
 
   return NextResponse.json({ options: wedding.montosRegalo, soldCounts })
 }

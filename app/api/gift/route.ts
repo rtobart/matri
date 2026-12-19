@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createPreference } from "@/lib/mercadopago"
 import { getWeddingInfo, listAllGuests } from "@/lib/notion"
+import { getGiftSoldCounts } from "@/lib/gift-options"
 
 export async function POST(request: NextRequest) {
-  const { guestId, amount, label } = await request.json()
+  const { guestId, amount, label, isCustom } = await request.json()
 
   if (!guestId || !amount || amount <= 0) {
     return NextResponse.json(
@@ -16,9 +17,18 @@ export async function POST(request: NextRequest) {
   try {
     const [wedding, guests] = await Promise.all([getWeddingInfo(), listAllGuests()])
     if (wedding) {
-      const option = wedding.montosRegalo.find((o) => o.amount === amount)
+      const matches = wedding.montosRegalo.filter((o) =>
+        o.amount === amount && (label === undefined || o.label === label)
+      )
+      const option = isCustom ? undefined : matches.length === 1 ? matches[0] : undefined
+      if (!isCustom && label === undefined && matches.length > 1) {
+        return NextResponse.json({ error: "gift_option_ambiguous" }, { status: 400 })
+      }
+      if (!isCustom && label !== undefined && !option) {
+        return NextResponse.json({ error: "gift_option_invalid" }, { status: 400 })
+      }
       if (option && option.stock !== undefined && option.stock > 0) {
-        const soldCount = guests.filter((g) => g.gift === amount).length
+        const soldCount = getGiftSoldCounts(wedding.montosRegalo, guests)[option.label] ?? 0
         if (soldCount >= option.stock) {
           return NextResponse.json({ error: "gift_sold_out" }, { status: 400 })
         }

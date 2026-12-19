@@ -1,4 +1,21 @@
-import type { GiftOption } from "@/types/guest"
+import type { GiftOption, GuestData } from "@/types/guest"
+
+// Older payments may only have an amount. Attribute them only when that
+// amount identifies a single preset.
+export function getGiftSoldCounts(
+  options: GiftOption[],
+  guests: Pick<GuestData, "gift" | "giftLabel">[]
+): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const option of options) {
+    const uniqueAmount = options.filter((item) => item.amount === option.amount).length === 1
+    counts[option.label] = guests.filter((guest) =>
+      guest.gift === option.amount &&
+      (guest.giftLabel ? guest.giftLabel === option.label : uniqueAmount)
+    ).length
+  }
+  return counts
+}
 
 // Matches any quote character (straight or typographic)
 const QUOTE_CHARS = `"\\u201C\\u201D\\u2018\\u2019`

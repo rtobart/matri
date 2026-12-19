@@ -55,7 +55,7 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
 
     // Check sold-out in React state (not just HTML disabled)
     const selectedOption = customAmount
-      ? presetOptions.find((o) => o.amount === finalAmount)
+      ? undefined
       : presetOptions[presetOptionIdentities.indexOf(selectedPresetIdentity)]
     if (selectedOption && isSoldOut(selectedOption, soldCounts)) {
       setError("Esta opción ya no está disponible")
@@ -78,6 +78,7 @@ export function GiftSection({ guestId, currentGift, montosRegalo, soldCounts = {
         body: JSON.stringify({
           guestId,
           amount: finalAmount,
+          ...(customAmount ? { isCustom: true } : {}),
           ...(selectedOption ? { label: selectedOption.label } : {}),
         }),
       })

@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { GiftSection } from "@/components/GiftSection"
 import type { GiftOption } from "@/types/guest"
 
@@ -13,6 +13,35 @@ const baseProps = {
 }
 
 describe("GiftSection availability display", () => {
+  it("sends the selected label when another preset has the same amount", async () => {
+    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<{ json: () => Promise<{ error: string }> }>>().mockResolvedValue({
+      json: async () => ({ error: "test" }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    try {
+      render(
+        <GiftSection
+          {...baseProps}
+          montosRegalo={[
+            { amount: 20000, label: "Copas", stock: 2 },
+            { amount: 20000, label: "Toallas", stock: 1 },
+          ]}
+          soldCounts={{ Toallas: 1 }}
+        />
+      )
+      expect(screen.getByRole("button", { name: /Copas/ })).toBeEnabled()
+      expect(screen.getByRole("button", { name: /Toallas/ })).toBeDisabled()
+      fireEvent.click(screen.getByRole("button", { name: "Regalar" }))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+      const request = fetchMock.mock.calls[0][1] as RequestInit
+      expect(JSON.parse(request.body as string)).toMatchObject({
+        guestId: "guest-1", amount: 20000, label: "Copas",
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it("renders presets with duplicate amounts without duplicate React keys", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     const options: GiftOption[] = [

@@ -3,6 +3,7 @@ import { GiftSection } from "@/components/GiftSection"
 import NavBar from "../NavBar"
 import { RevealObserver } from "@/components/RevealObserver"
 import { listAllGuests } from "@/lib/notion"
+import { getGiftSoldCounts } from "@/lib/gift-options"
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000"
 
@@ -29,14 +30,7 @@ export default async function RegalosPage({ params }: { params: Promise<{ guestI
 
   const { guest, wedding } = data
 
-  // Calculate soldCounts: { [label or amount]: count }
-  const soldCounts: Record<string, number> = {}
-  for (const g of allGuests) {
-    if (g.gift != null) {
-      const key = g.giftLabel ?? String(g.gift)
-      soldCounts[key] = (soldCounts[key] ?? 0) + 1
-    }
-  }
+  const soldCounts = getGiftSoldCounts(wedding?.montosRegalo ?? [], allGuests)
 
   return (
     <main className="invitation-shell min-h-screen">
