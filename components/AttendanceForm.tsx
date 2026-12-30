@@ -170,7 +170,7 @@ export function AttendanceForm({
         {loading ? "Guardando..." : "Guardar"}
       </button>
       {error && <p role="alert" className="text-center text-sm text-[var(--clay)]">No se pudo guardar. Intenta nuevamente.</p>}
-      <p className="mt-2 text-sm text-[var(--ink-muted)]">*Puedes modificar tu respuesta hasta el 05/12/26.</p>
+      <p className="mt-2 text-sm text-[var(--ink-muted)]">*Puedes modificar tu respuesta hasta el 05/01/27.</p>
     </form>
   )
 }
