@@ -8,6 +8,23 @@ const BASE_URL =
     ? `${window.location.protocol}//${window.location.host}`
     : ""
 
+function AttendanceCount({ guest }: { guest: GuestData }) {
+  const confirmed = guest.status === "Confirmado" ? (guest.confirmedGuests ?? 0) : 0
+  const invited = guest.maxGuests + 1
+  const isPartial = confirmed > 0 && confirmed < invited
+
+  return (
+    <span
+      className={`inline-block whitespace-nowrap tabular-nums${
+        isPartial ? " rounded-md border border-yellow-400 bg-yellow-50 px-1.5 py-0.5 text-yellow-800" : ""
+      }`}
+      title={isPartial ? "Confirmación parcial" : undefined}
+    >
+      {confirmed} / {invited}
+    </span>
+  )
+}
+
 export default function AdminTable({ guests }: { guests: GuestData[] }) {
   const [search, setSearch] = useState("")
   const [copied, setCopied] = useState<string | null>(null)
@@ -104,7 +121,7 @@ export default function AdminTable({ guests }: { guests: GuestData[] }) {
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span className="font-semibold text-gray-700 truncate">{groupName}</span>
                   <span className="text-xs bg-stone-200 text-stone-600 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {groupGuests.length} inv.
+                    {groupGuests.length} {groupGuests.length === 1 ? "invitación" : "invitaciones"}
                   </span>
                   <span className="text-xs bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full whitespace-nowrap">
                     {totalInvitados} invitados
@@ -124,20 +141,22 @@ export default function AdminTable({ guests }: { guests: GuestData[] }) {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="bg-stone-50/50 text-left text-gray-500 text-xs uppercase tracking-wider border-t border-gray-100">
+                          <th className="px-4 py-3 font-medium" aria-label="Número de fila">#</th>
                           <th className="px-4 py-3 font-medium">Nombre</th>
                           <th className="px-4 py-3 font-medium">Estado</th>
-                          <th className="px-4 py-3 font-medium">Conf. / Máx.</th>
+                          <th className="px-4 py-3 font-medium whitespace-nowrap" title="Personas confirmadas / personas invitadas">Conf. / Inv.</th>
                           <th className="px-4 py-3 font-medium">Restricciones</th>
                           <th className="px-4 py-3 font-medium">Regalo</th>
                           <th className="px-4 py-3 font-medium">Links</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {groupGuests.map((guest) => (
+                        {groupGuests.map((guest, index) => (
                           <tr
                             key={guest.id}
                             className="hover:bg-rose-50/30 transition-colors"
                           >
+                            <td className="px-4 py-3 text-gray-400 tabular-nums">{index + 1}</td>
                             <td className="px-4 py-3 font-medium text-gray-800">
                               {guest.name}
                             </td>
@@ -151,7 +170,7 @@ export default function AdminTable({ guests }: { guests: GuestData[] }) {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-gray-500">
-                              {guest.confirmedGuests !== null ? guest.confirmedGuests : "-"} / {guest.maxGuests}
+                              <AttendanceCount guest={guest} />
                             </td>
                             <td className="px-4 py-3 text-gray-500">
                               <div className="flex flex-wrap gap-1">
@@ -201,10 +220,13 @@ export default function AdminTable({ guests }: { guests: GuestData[] }) {
 
                   {/* CARDS — visible solo en móvil */}
                   <div className="sm:hidden divide-y divide-gray-50" aria-hidden="true">
-                    {groupGuests.map((guest) => (
+                    {groupGuests.map((guest, index) => (
                       <div key={guest.id} className="px-4 py-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-gray-800 truncate">{guest.name}</span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="shrink-0 text-xs text-gray-400 tabular-nums">#{index + 1}</span>
+                            <span className="font-medium text-gray-800 truncate">{guest.name}</span>
+                          </div>
                           <span
                             className={`shrink-0 inline-block px-2 py-0.5 rounded-full text-xs font-medium ${
                               statusColor[guest.status] || "bg-gray-100 text-gray-600"
@@ -216,7 +238,7 @@ export default function AdminTable({ guests }: { guests: GuestData[] }) {
 
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
                           <span>
-                            Conf./Máx.: {guest.confirmedGuests !== null ? guest.confirmedGuests : "-"} / {guest.maxGuests}
+                            Conf. / Inv.: <AttendanceCount guest={guest} />
                           </span>
                           {guest.gift !== null && guest.gift > 0 && (
                             <span className="text-green-600 font-medium">
